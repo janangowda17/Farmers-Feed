@@ -1,0 +1,23 @@
+<div id="gajar" data-role="{% if user.is_authenticated %}{{ user.role }}{% else %}guest{% endif %}">
+  <div id="gajar-panel" hidden>
+    <div class="gajar-head">
+      <strong>🥕 Gajar</strong>
+      <button type="button" id="gajar-close" aria-label="Close">✕</button>
+    </div>
+    <div id="gajar-messages"></div>
+    <div id="gajar-chips"></div>
+    <form id="gajar-form">
+      <input id="gajar-input" type="text" placeholder="Ask Gajar..." autocomplete="off" maxlength="200">
+      <button type="submit">Send</button>
+    </form>
+  </div>
+  <button type="button" id="gajar-toggle" aria-label="Open Gajar assistant">
+    <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+      <path d="M30 14 C22 10 20 4 24 2 C28 4 30 8 32 12 C34 8 38 4 42 2 C46 6 42 10 34 14 Z" fill="#2e9e44"/>
+      <path d="M20 16 Q32 8 44 16 L34 60 Q32 63 30 60 Z" fill="#ff8a1f"/>
+      <path d="M26 30 h8 M27 40 h7 M29 50 h5" stroke="#e06f00" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="28" cy="22" r="1.8" fill="#222"/>
+      <circle cx="37" cy="22" r="1.8" fill="#222"/>
+    </svg>
+  </button>
+</div>

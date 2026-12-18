@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-7">
+    <img src="{{ post.image.url }}" class="img-fluid rounded shadow-sm w-100" alt="{{ post.crop_name }}">
+  </div>
+  <div class="col-md-5">
+    <h2>{{ post.crop_name }}</h2>
+    <h4 class="text-success">₹{{ post.price_per_kg }}/kg</h4>
+    <p class="mb-1">
+      <strong>Available:</strong>
+      {% if post.quantity_kg > 0 %}
+        {{ post.quantity_kg }} kg
+      {% else %}
+        <span class="badge bg-danger">Sold out</span>
+      {% endif %}
+    </p>
+    <p class="mb-1"><strong>Harvest date:</strong> {{ post.harvest_date }}</p>
+    <p class="mb-1"><strong>Location:</strong> 📍 {{ post.district }}</p>
+    <p class="mb-3"><strong>Farmer:</strong> <a href="{% url 'farmer_profile' post.farmer.username %}">{{ post.farmer.username }}</a></p>
+    {% if post.description %}<p>{{ post.description }}</p>{% endif %}
+
+    <hr>
+    {% if user.is_authenticated %}
+      {% if user == post.farmer %}
+        <p class="text-muted">This is your post.</p>
+        <a href="{% url 'edit_post' post.pk %}" class="btn btn-outline-primary w-100">✏️ Edit listing</a>
+      {% elif user.role == 'buyer' %}
+        {% if post.quantity_kg > 0 %}
+          <form method="post" action="{% url 'place_order' post.pk %}" class="d-flex gap-2 mb-2">
+            {% csrf_token %}
+            <input type="number" name="quantity" min="1" max="{{ post.quantity_kg }}" value="1"
+                   class="form-control" style="width:110px" aria-label="Quantity in kg">
+            <button class="btn btn-warning flex-grow-1">🛒 Buy</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{% url 'start_chat' post.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-success w-100">💬 Message farmer</button>
+        </form>
+      {% else %}
+        <p class="text-muted">Log in with a buyer account to message farmers.</p>
+      {% endif %}
+    {% else %}
+      <a href="{% url 'login' %}" class="btn btn-success">Login to buy or message</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

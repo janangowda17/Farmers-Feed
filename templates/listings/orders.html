@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="text-white mb-3">{% if user.role == 'farmer' %}Incoming orders{% else %}My orders{% endif %}</h3>
+
+{% for o in orders %}
+<div class="card shadow-sm mb-3">
+  <div class="card-body d-flex align-items-center gap-3 flex-wrap">
+    <img src="{{ o.post.image.url }}" width="64" height="64" class="rounded" style="object-fit:cover" alt="">
+    <div class="flex-grow-1">
+      <h5 class="mb-1">{{ o.post.crop_name }} · {{ o.quantity }} kg</h5>
+      <div class="small text-muted">
+        ₹{{ o.post.price_per_kg }}/kg · Total ₹{{ o.total_price }} ·
+        {% if user.role == 'farmer' %}Buyer: {{ o.buyer.username }}{% else %}Farmer: {{ o.post.farmer.username }}{% endif %}
+        · {{ o.created_at|date:"d M Y, H:i" }}
+      </div>
+      {% if o.status == 'pending' %}
+        <span class="badge bg-warning text-dark">Pending</span>
+      {% elif o.status == 'completed' %}
+        <span class="badge bg-success">Completed</span>
+      {% else %}
+        <span class="badge bg-secondary">Cancelled</span>
+      {% endif %}
+    </div>
+
+    {% if o.status == 'pending' %}
+      {% if user.role == 'farmer' %}
+      <form method="post" action="{% url 'complete_order' o.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-success btn-sm">Mark completed</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'cancel_order' o.pk %}" onsubmit="return confirm('Cancel this order?');">
+        {% csrf_token %}
+        <button class="btn btn-outline-danger btn-sm">Cancel</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+  <div class="alert alert-info">No orders yet.</div>
+{% endfor %}
+{% endblock %}

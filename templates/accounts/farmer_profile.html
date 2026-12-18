@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width:560px">
+  <div class="card-body text-center">
+    {% if profile_user.photo %}
+      <img src="{{ profile_user.photo.url }}" class="rounded-circle mb-3"
+           style="width:120px;height:120px;object-fit:cover" alt="{{ profile_user.username }}">
+    {% else %}
+      <div class="display-1 mb-2">🧑‍🌾</div>
+    {% endif %}
+    <h3>{{ profile_user.username }}</h3>
+    <p class="text-muted">📍 {{ profile_user.village }}{% if profile_user.village and profile_user.district %}, {% endif %}{{ profile_user.district }}</p>
+    {% if profile_user.bio %}<p>{{ profile_user.bio }}</p>{% endif %}
+
+    {% if profile_user.phone %}
+      {% if can_see_phone %}
+        <p class="fw-bold">📞 {{ profile_user.phone }}</p>
+      {% else %}
+        <p class="text-muted">📞 Phone is shown after you chat with this farmer.</p>
+      {% endif %}
+    {% endif %}
+
+    {% if user == profile_user %}
+      <a href="{% url 'edit_profile' %}" class="btn btn-outline-primary">✏️ Edit profile</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

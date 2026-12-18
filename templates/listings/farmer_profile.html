@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h3 class="mb-1">🧑‍🌾 {{ farmer.username }}</h3>
+    <p class="text-muted mb-0">
+      📍 {{ farmer.village }}{% if farmer.village and farmer.district %}, {% endif %}{{ farmer.district }}
+    </p>
+    <p class="mb-0">{{ posts.count }} crop post{{ posts.count|pluralize }}</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for post in posts %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm">
+      <img src="{{ post.image.url }}" class="card-img-top" style="height:200px;object-fit:cover" alt="{{ post.crop_name }}">
+      <div class="card-body">
+        <h5>{{ post.crop_name }}</h5>
+        <p class="text-success fw-bold mb-1">₹{{ post.price_per_kg }}/kg</p>
+        <a href="{% url 'post_detail' post.pk %}" class="btn btn-outline-success btn-sm">View details</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">This farmer hasn't posted any crops yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

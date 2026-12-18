@@ -1,0 +1,33 @@
+/* Background (skip if you already have this) */
+body {
+  background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)),
+              url('../images/bg.jpg') center / cover no-repeat fixed;
+}
+
+/* Crop cards */
+.crop-card { transition: transform .2s ease, box-shadow .2s ease; }
+.crop-card:hover { transform: translateY(-4px); box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.15) !important; }
+.crop-card img { transition: transform .3s ease; }
+.crop-card:hover img { transform: scale(1.04); }
+.crop-card .img-wrap { overflow: hidden; }
+
+/* Gajar chatbot */
+#gajar { position: fixed; right: 18px; bottom: 18px; z-index: 1050; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#gajar-toggle { background: #fff; border: 2px solid #ff8a1f; border-radius: 50%; width: 68px; height: 68px; padding: 0; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3); transition: transform .2s; }
+#gajar-toggle:hover { transform: scale(1.08) rotate(-6deg); }
+#gajar-panel { width: 320px; max-width: calc(100vw - 36px); background: #fff; border-radius: 1rem; box-shadow: 0 8px 28px rgba(0,0,0,.35); overflow: hidden; }
+#gajar-panel[hidden] { display: none; }
+.gajar-head { background: #ff8a1f; color: #fff; padding: .6rem .9rem; display: flex; justify-content: space-between; align-items: center; }
+.gajar-head button { background: none; border: 0; color: #fff; font-size: 1.1rem; cursor: pointer; }
+#gajar-messages { height: 240px; overflow-y: auto; padding: .7rem; background: #f6f8f6; }
+.g-msg { max-width: 85%; padding: .4rem .7rem; border-radius: 1rem; margin-bottom: .5rem; font-size: .9rem; white-space: pre-wrap; }
+.g-msg.bot { background: #fff; border: 1px solid #dee2e6; }
+.g-msg.me { background: #198754; color: #fff; margin-left: auto; }
+#gajar-chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: .5rem .7rem 0; }
+#gajar-chips button { border: 1px solid #ff8a1f; background: #fff; color: #c25e00; border-radius: 1rem; padding: .2rem .6rem; font-size: .78rem; cursor: pointer; }
+#gajar-chips button:hover { background: #fff3e6; }
+#gajar-form { display: flex; gap: .4rem; padding: .6rem .7rem; }
+#gajar-form input { flex: 1; border: 1px solid #ced4da; border-radius: 1rem; padding: .3rem .8rem; }
+#gajar-form button { background: #198754; color: #fff; border: 0; border-radius: 1rem; padding: .3rem .9rem; }
+.crop-img { height: 220px; object-fit: cover; }
+.sold-out-img { filter: grayscale(1); opacity: .6; }

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Messages from buyers</h3>
+{% for i in inquiries %}
+  <div class="card mb-3 shadow-sm">
+    <div class="card-body">
+      <h6 class="mb-1">{{ i.buyer.username }} asked about <a href="{% url 'post_detail' i.post.pk %}">{{ i.post.crop_name }}</a></h6>
+      <p class="mb-1">{{ i.message }}</p>
+      <small class="text-muted">{{ i.created_at|date:"d M Y, H:i" }}{% if i.buyer.phone %} · 📞 {{ i.buyer.phone }}{% endif %}</small>
+    </div>
+  </div>
+{% empty %}
+  <p class="text-muted">No messages yet.</p>
+{% endfor %}
+{% endblock %}

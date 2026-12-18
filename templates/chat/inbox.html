@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="col-lg-8 mx-auto">
+  <h3 class="mb-3">💬 Messages</h3>
+  <div class="list-group shadow-sm">
+    {% for item in items %}
+    <a href="{% url 'chat_room' item.convo.pk %}"
+       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+      <div>
+        <div class="{% if item.unread %}fw-bold{% else %}fw-semibold{% endif %}">{{ item.other.username }}</div>
+        <div class="text-muted small">
+          {% if item.last %}
+            {% if item.last.sender_id == user.id %}You: {% endif %}
+            {% if item.last.attachment %}
+              {% if item.last.is_image %}📷 Photo{% else %}📎 {{ item.last.filename }}{% endif %}
+            {% else %}{{ item.last.text|truncatechars:50 }}{% endif %}
+          {% else %}No messages yet{% endif %}
+        </div>
+      </div>
+      <div class="text-end">
+        {% if item.last %}<small class="text-muted">{{ item.last.created_at|date:"d M, H:i" }}</small>{% endif %}
+        {% if item.unread %}<br><span class="badge bg-success rounded-pill">{{ item.unread }}</span>{% endif %}
+      </div>
+    </a>
+    {% empty %}
+    <div class="list-group-item text-muted">No conversations yet. Open a crop and tap "Message farmer".</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  #chat-box { height: 58vh; overflow-y: auto; background: #eef2ef; padding: 1rem; position: relative; }
+  #chat-box.dragging { outline: 3px dashed #198754; outline-offset: -8px; }
+  .bubble { max-width: 75%; padding: .5rem .8rem; border-radius: 1.1rem; word-wrap: break-word;
+            animation: pop .15s ease-out; }
+  .bubble.mine { background: #198754; color: #fff; border-bottom-right-radius: .3rem; }
+  .bubble.theirs { background: #fff; border: 1px solid #dee2e6; border-bottom-left-radius: .3rem; }
+  .bubble img { max-width: 240px; max-height: 240px; border-radius: .8rem; cursor: zoom-in;
+                display: block; margin-bottom: .25rem; }
+  .bubble .txt { white-space: pre-wrap; }
+  .file-card { display: flex; align-items: center; gap: .5rem; padding: .45rem .7rem; margin-bottom: .25rem;
+               border-radius: .7rem; background: rgba(0,0,0,.1); color: inherit; text-decoration: none; }
+  .file-card:hover { background: rgba(0,0,0,.18); color: inherit; }
+  .meta { font-size: .68rem; opacity: .7; text-align: right; }
+  #preview-strip { display: none; align-items: center; gap: .75rem; padding: .5rem 1rem;
+                   background: #f8f9fa; border-top: 1px solid #dee2e6; }
+  #preview-strip img { height: 48px; width: 48px; object-fit: cover; border-radius: .5rem; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none;
+              align-items: center; justify-content: center; z-index: 2000; cursor: zoom-out; }
+  #lightbox img { max-width: 92vw; max-height: 92vh; border-radius: .5rem; }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+
+<div class="col-lg-7 mx-auto">
+  <div class="card shadow-sm overflow-hidden">
+    <div class="card-header d-flex align-items-center gap-2 bg-white">
+      <a href="{% url 'inbox' %}" class="btn btn-sm btn-outline-secondary">←</a>
+      <strong>{{ other.username }}</strong>
+      {% if convo.post %}
+        <a href="{% url 'post_detail' convo.post.pk %}" class="ms-auto d-flex align-items-center gap-2 text-decoration-none small">
+          <img src="{{ convo.post.image.url }}" width="36" height="36" class="rounded" style="object-fit:cover" alt="">
+          <span>{{ convo.post.crop_name }} · ₹{{ convo.post.price_per_kg }}/kg</span>
+        </a>
+      {% endif %}
+    </div>
+
+    <div id="chat-box" data-poll-url="{% url 'chat_poll' convo.pk %}"></div>
+
+    <div id="preview-strip">
+      <img id="preview-img" alt="" hidden>
+      <span id="preview-icon" class="fs-3" hidden>📄</span>
+      <span id="preview-name" class="small flex-grow-1 text-truncate"></span>
+      <button type="button" id="preview-remove" class="btn-close" aria-label="Remove"></button>
+    </div>
+    <div id="error-note" class="text-danger small px-3 pt-2" hidden></div>
+
+    <form id="chat-form" class="card-footer bg-white d-flex gap-2 align-items-center"
+          data-send-url="{% url 'chat_send' convo.pk %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="file" name="attachment" id="file-input" hidden
+             accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv">
+      <button type="button" id="attach-btn" class="btn btn-outline-secondary" title="Attach a file">📎</button>
+      <input type="text" name="text" id="text-input" class="form-control rounded-pill"
+             placeholder="Type a message..." autocomplete="off" maxlength="1000" autofocus>
+      <button class="btn btn-success rounded-pill px-4" id="send-btn">Send</button>
+    </form>
+  </div>
+</div>
+
+<div id="lightbox"><img alt=""></div>
+{{ initial|json_script:"initial-data" }}
+
+<script>
+(function () {
+  const box = document.getElementById('chat-box');
+  const form = document.getElementById('chat-form');
+  const textInput = document.getElementById('text-input');
+  const fileInput = document.getElementById('file-input');
+  const sendBtn = document.getElementById('send-btn');
+  const strip = document.getElementById('preview-strip');
+  const prevImg = document.getElementById('preview-img');
+  const prevIcon = document.getElementById('preview-icon');
+  const prevName = document.getElementById('preview-name');
+  const errorNote = document.getElementById('error-note');
+  const lightbox = document.getElementById('lightbox');
+  const MAX = 10 * 1024 * 1024;
+
+  const rendered = new Set();
+  let lastId = 0;
+
+  function nearBottom() { return box.scrollHeight - box.scrollTop - box.clientHeight < 120; }
+  function toBottom() { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); }
+
+  function showError(msg) {
+    errorNote.textContent = msg; errorNote.hidden = !msg;
+    if (msg) setTimeout(() => { errorNote.hidden = true; }, 4000);
+  }
+
+  function addMessage(m) {
+    if (rendered.has(m.id)) return;
+    rendered.add(m.id);
+    lastId = Math.max(lastId, m.id);
+    const note = document.getElementById('empty-note');
+    if (note) note.remove();
+
+    const row = document.createElement('div');
+    row.className = 'd-flex mb-2 ' + (m.mine ? 'justify-content-end' : 'justify-content-start');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + (m.mine ? 'mine' : 'theirs');
+
+    if (m.file_url) {
+      if (m.is_image) {
+        const img = document.createElement('img');
+        img.src = m.file_url; img.alt = m.file_name;
+        img.addEventListener('click', () => {
+          lightbox.querySelector('img').src = m.file_url;
+          lightbox.style.display = 'flex';
+        });
+        bubble.appendChild(img);
+      } else {
+        const a = document.createElement('a');
+        a.className = 'file-card'; a.href = m.file_url; a.target = '_blank'; a.download = m.file_name;
+        a.textContent = '📄 ' + m.file_name;
+        bubble.appendChild(a);
+      }
+    }
+    if (m.text) {
+      const t = document.createElement('div');
+      t.className = 'txt'; t.textContent = m.text;
+      bubble.appendChild(t);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'meta'; meta.textContent = m.time;
+    bubble.appendChild(meta);
+    row.appendChild(bubble);
+    box.appendChild(row);
+  }
+
+  // ---- initial messages ----
+  const initial = JSON.parse(document.getElementById('initial-data').textContent);
+  if (!initial.length) {
+    box.innerHTML = '<p id="empty-note" class="text-muted text-center mt-4">Say hello 👋</p>';
+  }
+  initial.forEach(addMessage);
+  box.scrollTop = box.scrollHeight;
+
+  // ---- file selection / preview ----
+  function setFile(file) {
+    if (!file) return;
+    if (file.size > MAX) { showError('File is too large (max 10 MB).'); fileInput.value = ''; return; }
+    const dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files;
+    prevName.textContent = file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+    if (file.type.startsWith('image/')) {
+      prevImg.src = URL.createObjectURL(file); prevImg.hidden = false; prevIcon.hidden = true;
+    } else { prevImg.hidden = true; prevIcon.hidden = false; }
+    strip.style.display = 'flex';
+  }
+  function clearFile() { fileInput.value = ''; strip.style.display = 'none'; prevImg.removeAttribute('src'); }
+
+  document.getElementById('attach-btn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+  document.getElementById('preview-remove').addEventListener('click', clearFile);
+
+  // drag & drop
+  ['dragenter', 'dragover'].forEach(ev => box.addEventListener(ev, e => {
+    e.preventDefault(); box.classList.add('dragging');
+  }));
+  ['dragleave', 'drop'].forEach(ev => box.addEventListener(ev, e => {
+    e.preventDefault(); box.classList.remove('dragging');
+  }));
+  box.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+
+  // paste a screenshot
+  textInput.addEventListener('paste', e => {
+    const f = [...(e.clipboardData?.files || [])][0];
+    if (f) { e.preventDefault(); setFile(f); }
+  });
+
+  // lightbox
+  lightbox.addEventListener('click', () => { lightbox.style.display = 'none'; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lightbox.style.display = 'none'; });
+
+  // ---- send without reload ----
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!textInput.value.trim() && !fileInput.files.length) return;
+    sendBtn.disabled = true; sendBtn.textContent = 'Sending…';
+    try {
+      const res = await fetch(form.dataset.sendUrl, { method: 'POST', body: new FormData(form) });
+      const data = await res.json();
+      if (!data.ok) { showError(data.error); }
+      else {
+        addMessage(data.message);
+        textInput.value = ''; clearFile(); toBottom();
+      }
+    } catch (err) { showError('Network error. Please try again.'); }
+    sendBtn.disabled = false; sendBtn.textContent = 'Send'; textInput.focus();
+  });
+
+  // ---- live updates ----
+  async function poll() {
+    try {
+      const res = await fetch(box.dataset.pollUrl + '?after=' + lastId);
+      const data = await res.json();
+      if (data.messages.length) {
+        const stick = nearBottom();
+        data.messages.forEach(addMessage);
+        if (stick) toBottom();
+      }
+    } catch (e) { /* ignore network hiccups */ }
+  }
+  setInterval(poll, 2500);
+})();
+</script>
+{% endblock %}
+
+{% block carrot %}{% endblock %}
